@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoCheck Pro — Vehicle History Reports</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080808;
+  --card: #111111;
+  --card2: #171717;
+  --border: rgba(255,255,255,0.07);
+  --orange: #f97316;
+  --orange2: #ea580c;
+  --orangeGlow: rgba(249,115,22,0.12);
+  --text: #ffffff;
+  --muted: rgba(255,255,255,0.45);
+  --gold: #fbbf24;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none;}
+
+/* Cursor */
+#cur{width:8px;height:8px;background:var(--orange);border-radius:50%;position:fixed;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);}
+#cur2{width:32px;height:32px;border:1.5px solid var(--orange);border-radius:50%;position:fixed;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);opacity:0.5;transition:width .2s,height .2s,opacity .2s;}
+body:has(a:hover) #cur2, body:has(button:hover) #cur2{width:50px;height:50px;opacity:0.25;}
+
+/* Scroll bar */
+#spb{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--orange),var(--gold));z-index:9999;width:0%;transition:width .05s;}
+
+/* NAV */
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 64px;position:fixed;top:0;width:100%;z-index:1000;transition:all .4s;}
+nav.scrolled{padding:14px 64px;background:rgba(8,8,8,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:2px;color:var(--text);}
+.logo em{font-style:normal;color:var(--orange);}
+nav ul{display:flex;gap:32px;list-style:none;}
+nav ul li a{font-size:0.82rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .3s;}
+nav ul li a:hover{color:var(--text);}
+.nav-btn{padding:9px 22px;background:var(--orange);color:#fff;border:none;border-radius:6px;font-family:'Outfit',sans-serif;font-size:0.82rem;font-weight:600;letter-spacing:.05em;cursor:none;transition:all .3s;}
+.nav-btn:hover{background:var(--orange2);transform:translateY(-1px);}
+
+/* HERO */
+.hero{height:100vh;position:relative;display:flex;align-items:center;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;background:url('https://images.pexels.com/photos/32152042/pexels-photo-32152042.jpeg?auto=compress&cs=tinysrgb&w=1600') center/cover no-repeat;will-change:transform;}
+.hero-ov{position:absolute;inset:0;background:linear-gradient(110deg,rgba(8,8,8,.95) 45%,rgba(8,8,8,.5));}
+.hero-content{position:relative;z-index:2;padding:0 64px;max-width:780px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--orange);font-weight:600;margin-bottom:22px;opacity:0;transform:translateY(16px);animation:up .7s .2s forwards;}
+.eyebrow::before{content:'';width:28px;height:1px;background:var(--orange);}
+.hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,6vw,6rem);line-height:.95;letter-spacing:2px;margin-bottom:24px;opacity:0;transform:translateY(24px);animation:up .7s .4s forwards;}
+.hero h1 span{color:var(--orange);}
+.hero p{font-size:1.05rem;line-height:1.75;color:var(--muted);max-width:500px;margin-bottom:38px;opacity:0;transform:translateY(16px);animation:up .7s .6s forwards;}
+.hero-btns{display:flex;gap:14px;opacity:0;transform:translateY(16px);animation:up .7s .8s forwards;}
+.btn-o{padding:13px 30px;background:var(--orange);color:#fff;border:none;border-radius:8px;font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:600;cursor:none;transition:all .3s;}
+.btn-o:hover{background:var(--orange2);transform:translateY(-2px);box-shadow:0 14px 32px rgba(249,115,22,.3);}
+.btn-g{padding:13px 30px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:8px;font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:500;cursor:none;transition:all .3s;}
+.btn-g:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.04);}
+
+/* STATS STRIP — FIXED */
+.stats-strip{
+  position:absolute;bottom:0;left:0;right:0;z-index:3;
+  display:flex;
+  border-top:1px solid rgba(255,255,255,.08);
+  opacity:0;animation:up .7s 1s forwards;
+}
+.stat-item{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 20px;
+  border-right:1px solid rgba(255,255,255,.06);
+  background:rgba(8,8,8,.7);
+  backdrop-filter:blur(12px);
+  transition:background .3s;
+}
+.stat-item:last-child{border-right:none;}
+.stat-item:hover{background:rgba(249,115,22,.06);}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;line-height:1;color:var(--orange);letter-spacing:1px;}
+.stat-lbl{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:5px;font-weight:500;text-align:center;}
+
+/* SECTION COMMONS */
+section{padding:110px 64px;}
+.s-tag{display:inline-flex;align-items:center;gap:8px;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--orange);font-weight:600;margin-bottom:14px;}
+.s-tag::before{content:'';width:20px;height:1px;background:var(--orange);}
+.s-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.2rem,4vw,3.4rem);letter-spacing:2px;line-height:1;margin-bottom:56px;}
+.s-title span{color:var(--orange);}
+
+/* SERVICES */
+#services{background:var(--bg);}
+.svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:18px;overflow:hidden;}
+.svc-card{background:var(--card);padding:0;overflow:hidden;position:relative;transition:background .4s;}
+.svc-card:hover{background:var(--card2);}
+.svc-img-wrap{overflow:hidden;height:210px;position:relative;}
+.svc-img-wrap img,.svc-img-wrap .svc-svg{width:100%;height:100%;object-fit:cover;transition:transform .5s,filter .5s;filter:brightness(.75) saturate(.8);}
+.svc-card:hover .svc-img-wrap img,.svc-card:hover .svc-img-wrap .svc-svg{transform:scale(1.05);filter:brightness(.95) saturate(1);}
+.svc-img-wrap::after{content:'';position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(to top,var(--card),transparent);transition:background .4s;}
+.svc-card:hover .svc-img-wrap::after{background:linear-gradient(to top,var(--card2),transparent);}
+.svc-body{padding:30px 32px 36px;}
+.svc-num{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;color:rgba(255,255,255,.05);line-height:1;margin-bottom:8px;transition:color .4s;}
+.svc-card:hover .svc-num{color:rgba(249,115,22,.18);}
+.svc-card h3{font-size:1.1rem;font-weight:700;margin-bottom:10px;transition:color .3s;}
+.svc-card:hover h3{color:var(--orange);}
+.svc-card p{font-size:.88rem;color:var(--muted);line-height:1.7;}
+.svc-arr{position:absolute;bottom:28px;right:28px;width:34px;height:34px;border:1px solid rgba(255,255,255,.1);border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.3);font-size:.9rem;transition:all .3s;transform:rotate(-45deg);}
+.svc-card:hover .svc-arr{border-color:var(--orange);color:var(--orange);background:var(--orangeGlow);transform:rotate(0);}
+
+/* VEHICLE TYPE */
+#vehicle-packages{background:var(--card);}
+.vp-top{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end;margin-bottom:52px;}
+.vp-top p{font-size:.95rem;color:var(--muted);line-height:1.8;}
+.vp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;}
+.vc{background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:30px 18px;text-align:center;position:relative;overflow:hidden;transition:all .4s;cursor:none;}
+.vc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--orange);transform:scaleX(0);transition:transform .4s;transform-origin:left;}
+.vc:hover{border-color:rgba(249,115,22,.3);transform:translateY(-7px);box-shadow:0 18px 38px rgba(0,0,0,.4);}
+.vc:hover::after{transform:scaleX(1);}
+.vc-icon{font-size:2rem;display:block;margin-bottom:14px;transition:transform .3s;}
+.vc:hover .vc-icon{transform:scale(1.2) rotate(-5deg);}
+.vc h3{font-size:.95rem;font-weight:700;margin-bottom:8px;}
+.vc p{font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:18px;}
+.vc button{width:100%;padding:9px 0;background:transparent;border:1px solid rgba(249,115,22,.35);color:var(--orange);border-radius:7px;font-family:'Outfit',sans-serif;font-size:.8rem;font-weight:600;cursor:none;transition:all .3s;letter-spacing:.04em;}
+.vc:hover button{background:var(--orange);border-color:var(--orange);color:#fff;}
+
+/* PRICING */
+#packages{background:var(--bg);}
+.pkg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:980px;}
+.pkg{border-radius:22px;padding:42px 36px;position:relative;overflow:hidden;transition:transform .4s,box-shadow .4s;}
+.pkg:hover{transform:translateY(-10px);box-shadow:0 30px 60px rgba(0,0,0,.5);}
+.pkg.basic{background:var(--card);border:1px solid var(--border);}
+.pkg.std{background:var(--card2);border:1px solid rgba(255,255,255,.1);}
+.pkg.prem{background:linear-gradient(140deg,#150a00,#1e1000);border:1px solid rgba(249,115,22,.25);}
+.pkg.prem::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--orange) 40%,var(--gold) 60%,transparent);}
+.pkg-badge{display:inline-block;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:26px;font-weight:700;}
+.basic .pkg-badge{background:rgba(255,255,255,.07);color:rgba(255,255,255,.45);}
+.std .pkg-badge{background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);}
+.prem .pkg-badge{background:rgba(249,115,22,.18);color:var(--orange);}
+.pkg-price{font-family:'Bebas Neue',sans-serif;font-size:3.8rem;line-height:1;letter-spacing:1px;margin-bottom:6px;}
+.pkg-price sup{font-size:1.5rem;vertical-align:top;margin-top:10px;display:inline-block;}
+.prem .pkg-price{color:var(--orange);}
+.pkg-note{font-size:.8rem;color:var(--muted);margin-bottom:28px;}
+.pkg-div{height:1px;background:rgba(255,255,255,.06);margin-bottom:26px;}
+.pkg-feats{list-style:none;margin-bottom:34px;}
+.pkg-feats li{display:flex;align-items:flex-start;gap:10px;font-size:.88rem;color:rgba(255,255,255,.68);padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.pkg-feats li:last-child{border-bottom:none;}
+.feat-ico{color:var(--orange);flex-shrink:0;margin-top:2px;font-size:.85rem;}
+.pkg-btn{width:100%;padding:14px;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:600;cursor:none;transition:all .3s;letter-spacing:.03em;}
+.basic .pkg-btn,.std .pkg-btn{background:rgba(255,255,255,.07);color:#fff;border:1px solid rgba(255,255,255,.1);}
+.basic .pkg-btn:hover,.std .pkg-btn:hover{background:rgba(255,255,255,.13);}
+.prem .pkg-btn{background:var(--orange);color:#fff;box-shadow:0 8px 24px rgba(249,115,22,.28);}
+.prem .pkg-btn:hover{background:var(--orange2);box-shadow:0 14px 32px rgba(249,115,22,.4);transform:translateY(-1px);}
+
+/* TESTIMONIALS */
+#testimonials{background:var(--card);}
+.test-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+.tc{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:30px 26px;position:relative;overflow:hidden;transition:all .4s;}
+.tc:nth-child(1){grid-column:span 2;}
+.tc::before{content:'"';position:absolute;top:-8px;left:18px;font-family:'Bebas Neue',sans-serif;font-size:7rem;color:rgba(249,115,22,.07);line-height:1;}
+.tc:hover{border-color:rgba(249,115,22,.2);transform:translateY(-5px);box-shadow:0 18px 40px rgba(0,0,0,.35);}
+.stars{color:var(--gold);font-size:.8rem;letter-spacing:2px;margin-bottom:14px;}
+.tc p{font-size:.9rem;line-height:1.75;color:rgba(255,255,255,.65);margin-bottom:22px;position:relative;z-index:1;}
+.tc-auth{display:flex;align-items:center;gap:11px;position:relative;z-index:1;}
+.tc-av{width:40px;height:40px;border-radius:50%;background:var(--orangeGlow);border:1.5px solid rgba(249,115,22,.28);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--orange);flex-shrink:0;}
+.tc-name{font-weight:700;font-size:.88rem;}
+.tc-role{font-size:.75rem;color:var(--muted);margin-top:2px;}
+
+/* ABOUT */
+#about{background:var(--bg);}
+.about-wrap{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+.ab-imgs{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:260px 190px;gap:12px;}
+.ab-main{grid-column:1/3;border-radius:16px;overflow:hidden;position:relative;cursor:none;}
+.ab-a,.ab-b{border-radius:14px;overflow:hidden;position:relative;cursor:none;}
+.ab-main img,.ab-a img,.ab-b img,
+.ab-main .svg-img,.ab-a .svg-img,.ab-b .svg-img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s,filter .4s;filter:brightness(.75) saturate(.85);}
+.ab-main:hover img,.ab-a:hover img,.ab-b:hover img,
+.ab-main:hover .svg-img,.ab-a:hover .svg-img,.ab-b:hover .svg-img{transform:scale(1.07);filter:brightness(1) saturate(1.1);}
+.ab-main::after,.ab-a::after,.ab-b::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(249,115,22,.15),transparent);opacity:0;transition:opacity .4s;pointer-events:none;}
+.ab-main:hover::after,.ab-a:hover::after,.ab-b:hover::after{opacity:1;}
+.ab-text p{font-size:.97rem;line-height:1.82;color:var(--muted);margin-bottom:14px;}
+.ab-tags{display:flex;flex-wrap:wrap;gap:9px;margin:28px 0;}
+.ab-tag{padding:7px 16px;border:1px solid rgba(255,255,255,.09);border-radius:30px;font-size:.78rem;color:rgba(255,255,255,.5);transition:all .3s;cursor:none;}
+.ab-tag:hover{border-color:var(--orange);color:var(--orange);}
+
+/* CONTACT */
+#contact{background:var(--card);}
+.con-wrap{display:grid;grid-template-columns:1fr 1.4fr;gap:80px;align-items:start;}
+.con-info h3{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:1px;margin-bottom:10px;}
+.con-info>p{font-size:.9rem;color:var(--muted);line-height:1.75;margin-bottom:36px;}
+.con-item{display:flex;align-items:flex-start;gap:14px;margin-bottom:24px;}
+.con-ico{width:42px;height:42px;border-radius:10px;background:var(--orangeGlow);border:1px solid rgba(249,115,22,.2);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.con-item strong{font-size:.83rem;display:block;margin-bottom:2px;}
+.con-item span{font-size:.8rem;color:var(--muted);}
+form{display:flex;flex-direction:column;gap:15px;}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+.fg{display:flex;flex-direction:column;gap:7px;}
+.fg label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.fg input,.fg textarea,.fg select{padding:12px 15px;background:var(--card2);border:1px solid var(--border);border-radius:9px;color:#fff;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;transition:border-color .3s,box-shadow .3s;resize:none;}
+.fg input:focus,.fg textarea:focus,.fg select:focus{border-color:rgba(249,115,22,.45);box-shadow:0 0 0 3px rgba(249,115,22,.07);}
+.fg select option{background:var(--card2);}
+.fg textarea{height:120px;}
+.fsub{padding:14px 30px;background:var(--orange);color:#fff;border:none;border-radius:9px;font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:600;cursor:none;transition:all .3s;align-self:flex-start;letter-spacing:.03em;}
+.fsub:hover{background:var(--orange2);transform:translateY(-2px);box-shadow:0 12px 28px rgba(249,115,22,.28);}
+
+/* FOOTER */
+footer{background:var(--bg);border-top:1px solid var(--border);padding:44px 64px;display:flex;justify-content:space-between;align-items:center;}
+.fl{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;}
+.fl em{font-style:normal;color:var(--orange);}
+.fc{font-size:.8rem;color:var(--muted);}
+.flinks{display:flex;gap:26px;}
+.flinks a{font-size:.8rem;color:var(--muted);text-decoration:none;transition:color .3s;}
+.flinks a:hover{color:var(--orange);}
+
+/* REVEAL */
+.rev{opacity:0;transform:translateY(36px);transition:opacity .8s,transform .8s;}
+.rev.vis{opacity:1;transform:translateY(0);}
+.d1{transition-delay:.1s;}.d2{transition-delay:.2s;}.d3{transition-delay:.3s;}.d4{transition-delay:.4s;}
+
+/* ANIMATIONS */
+@keyframes up{to{opacity:1;transform:translateY(0);}}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .svc-grid{grid-template-columns:1fr;}
+  .vp-grid{grid-template-columns:repeat(3,1fr);}
+  .pkg-grid{grid-template-columns:1fr;max-width:380px;}
+  .test-grid{grid-template-columns:1fr 1fr;}
+  .tc:nth-child(1){grid-column:span 2;}
+  .about-wrap,.con-wrap{grid-template-columns:1fr;gap:50px;}
+  .vp-top{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  nav{padding:16px 24px;}
+  nav ul{display:none;}
+  section{padding:80px 24px;}
+  .hero-content{padding:0 24px;}
+  .stats-strip{flex-wrap:wrap;}
+  .stat-item{flex:1 1 50%;min-width:0;}
+  .vp-grid{grid-template-columns:1fr 1fr;}
+  .test-grid{grid-template-columns:1fr;}
+  .tc:nth-child(1){grid-column:span 1;}
+  footer{flex-direction:column;gap:22px;padding:36px 24px;text-align:center;}
+  .flinks{flex-wrap:wrap;justify-content:center;}
+  .f-row{grid-template-columns:1fr;}
+  .ab-imgs{grid-template-rows:200px 160px;}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur2"></div>
+<div id="spb"></div>
+
+<nav id="nav">
+  <div class="logo">Auto<em>Check</em> Pro</div>
+  <ul>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#vehicle-packages">Reports</a></li>
+    <li><a href="#packages">Pricing</a></li>
+    <li><a href="#testimonials">Reviews</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="nav-btn">Get Report →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg" id="heroBg"></div>
+  <div class="hero-ov"></div>
+  <div class="hero-content">
+    <div class="eyebrow">Trusted Vehicle History</div>
+    <h1>KNOW YOUR CAR'S <span>FULL STORY</span> BEFORE YOU BUY</h1>
+    <p>Professional, instant vehicle history reports with verified data. Make confident decisions — every time.</p>
+    <div class="hero-btns">
+      <button class="btn-o">Get Your Report Now</button>
+      <button class="btn-g">View Packages</button>
+    </div>
+  </div>
+  <!-- STATS STRIP — properly aligned at bottom -->
+  <div class="stats-strip">
+    <div class="stat-item">
+      <div class="stat-num" data-target="250">0K+</div>
+      <div class="stat-lbl">Reports Generated</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">98.7%</div>
+      <div class="stat-lbl">Accuracy Rate</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">4.9 ★</div>
+      <div class="stat-lbl">Customer Rating</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">&lt; 2 min</div>
+      <div class="stat-lbl">Report Delivery</div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="s-tag">What We Do</div>
+  <div class="s-title">Our <span>Services</span></div>
+  <div class="svc-grid">
+    <div class="svc-card rev">
+      <div class="svc-img-wrap">
+        <img src="https://images.pexels.com/photos/32152037/pexels-photo-32152037.jpeg?auto=compress&cs=tinysrgb&w=700" alt="Basic Check">
+      </div>
+      <div class="svc-body">
+        <div class="svc-num">01</div>
+        <h3>Basic Vehicle Check</h3>
+        <p>Quick and accurate overview — ownership chain, condition, and documented accident history. Ideal for a fast pre-purchase check.</p>
+      </div>
+      <div class="svc-arr">↗</div>
+    </div>
+    <div class="svc-card rev d1">
+      <div class="svc-img-wrap">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iMzgwIiB2aWV3Qm94PSIwIDAgNjAwIDM4MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImcyIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzBkMTExNztzdG9wLW9wYWNpdHk6MSIgLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMWEwODAwO3N0b3Atb3BhY2l0eToxIiAvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjYwMCIgaGVpZ2h0PSIzODAiIGZpbGw9InVybCgjZzIpIi8+CiAgPCEtLSBFbmdpbmUgYmxvY2sgLS0+CiAgPHJlY3QgeD0iODAiIHk9IjgwIiB3aWR0aD0iNDQwIiBoZWlnaHQ9IjIyMCIgcng9IjEyIiBmaWxsPSIjMTYxNjE2IiBzdHJva2U9IiMzMzMiIHN0cm9rZS13aWR0aD0iMiIvPgogIDwhLS0gQ3lsaW5kZXJzIC0tPgogIDxyZWN0IHg9IjExMCIgeT0iMTAwIiB3aWR0aD0iNzAiIGhlaWdodD0iMTQwIiByeD0iNiIgZmlsbD0iIzFlMWUxZSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNSIvPgogIDxyZWN0IHg9IjIwMCIgeT0iMTAwIiB3aWR0aD0iNzAiIGhlaWdodD0iMTQwIiByeD0iNiIgZmlsbD0iIzFlMWUxZSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNSIvPgogIDxyZWN0IHg9IjI5MCIgeT0iMTAwIiB3aWR0aD0iNzAiIGhlaWdodD0iMTQwIiByeD0iNiIgZmlsbD0iIzFlMWUxZSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNSIvPgogIDxyZWN0IHg9IjM4MCIgeT0iMTAwIiB3aWR0aD0iNzAiIGhlaWdodD0iMTQwIiByeD0iNiIgZmlsbD0iIzFlMWUxZSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNSIvPgogIDwhLS0gR2xvd2luZyBjeWxpbmRlcnMgdG9wIC0tPgogIDxlbGxpcHNlIGN4PSIxNDUiIGN5PSIxMDAiIHJ4PSIzNSIgcnk9IjgiIGZpbGw9IiNmOTczMTYiIGZpbGwtb3BhY2l0eT0iMC4zIi8+CiAgPGVsbGlwc2UgY3g9IjIzNSIgY3k9IjEwMCIgcng9IjM1IiByeT0iOCIgZmlsbD0iI2Y5NzMxNiIgZmlsbC1vcGFjaXR5PSIwLjE1Ii8+CiAgPGVsbGlwc2UgY3g9IjMyNSIgY3k9IjEwMCIgcng9IjM1IiByeT0iOCIgZmlsbD0iI2Y5NzMxNiIgZmlsbC1vcGFjaXR5PSIwLjI1Ii8+CiAgPGVsbGlwc2UgY3g9IjQxNSIgY3k9IjEwMCIgcng9IjM1IiByeT0iOCIgZmlsbD0iI2Y5NzMxNiIgZmlsbC1vcGFjaXR5PSIwLjEiLz4KICA8IS0tIFdpcmVzIC0tPgogIDxwYXRoIGQ9Ik0xNDUgODAgUTE0NSA1MCAzMDAgNDAgUTQyMCAzMCA0NTAgODAiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBzdHJva2Utb3BhY2l0eT0iMC42Ii8+CiAgPHBhdGggZD0iTTIzNSA4MCBRMjM1IDU1IDMwMCA0NSIgc3Ryb2tlPSIjNjY2IiBzdHJva2Utd2lkdGg9IjEuNSIgZmlsbD0ibm9uZSIvPgogIDwhLS0gQm9sdHMgLS0+CiAgPGNpcmNsZSBjeD0iMTAwIiBjeT0iOTIiIHI9IjUiIGZpbGw9IiMzMzMiIHN0cm9rZT0iIzU1NSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8Y2lyY2xlIGN4PSI1MDAiIGN5PSI5MiIgcj0iNSIgZmlsbD0iIzMzMyIgc3Ryb2tlPSIjNTU1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxjaXJjbGUgY3g9IjEwMCIgY3k9IjI4OCIgcj0iNSIgZmlsbD0iIzMzMyIgc3Ryb2tlPSIjNTU1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxjaXJjbGUgY3g9IjUwMCIgY3k9IjI4OCIgcj0iNSIgZmlsbD0iIzMzMyIgc3Ryb2tlPSIjNTU1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDwhLS0gRGlhZ25vc3RpYyByZWFkb3V0IC0tPgogIDxyZWN0IHg9IjE1MCIgeT0iMzEwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjUwIiByeD0iOCIgZmlsbD0iIzBkMWYwZCIgc3Ryb2tlPSIjMjJjNTVlIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNyIvPgogIDx0ZXh0IHg9IjE3MCIgeT0iMzMwIiBmaWxsPSIjMjJjNTVlIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjExIiBvcGFjaXR5PSIwLjkiPkRJQUdOT1NUSUM6IEFMTCBTWVNURU1TIE9LPC90ZXh0PgogIDx0ZXh0IHg9IjE3MCIgeT0iMzQ4IiBmaWxsPSIjMjJjNTVlIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjEwIiBvcGFjaXR5PSIwLjYiPkVOR0lORSBDT0RFOiBDTEVBUiDilqDilqDilqDilqDilqDilqDilqDilqDilpHilpE8L3RleHQ+Cjwvc3ZnPg==" alt="Engine Diagnostic" style="object-fit:fill;">
+      </div>
+      <div class="svc-body">
+        <div class="svc-num">02</div>
+        <h3>Comprehensive Report</h3>
+        <p>Full vehicle history — service logs, odometer verification, multiple ownership records, finance & stolen checks.</p>
+      </div>
+      <div class="svc-arr">↗</div>
+    </div>
+    <div class="svc-card rev d2">
+      <div class="svc-img-wrap">
+        <img src="https://images.pexels.com/photos/3807455/pexels-photo-3807455.jpeg?auto=compress&cs=tinysrgb&w=700" alt="Premium Report">
+      </div>
+      <div class="svc-body">
+        <div class="svc-num">03</div>
+        <h3>Premium Auto Report</h3>
+        <p>The complete picture — full inspection data, resale analytics, market comparisons, and buyer protection certificate.</p>
+      </div>
+      <div class="svc-arr">↗</div>
+    </div>
+  </div>
+</section>
+
+<!-- VEHICLE PACKAGES -->
+<section id="vehicle-packages">
+  <div class="vp-top">
+    <div>
+      <div class="s-tag">By Vehicle Type</div>
+      <div class="s-title" style="margin-bottom:0;">History Reports For <span>Every Vehicle</span></div>
+    </div>
+    <p>We cover all vehicle categories with specialised data sources for each type. Whether you're buying a daily driver or a weekend watercraft, we have accurate, verified reports ready.</p>
+  </div>
+  <div class="vp-grid">
+    <div class="vc rev"><span class="vc-icon">🏍️</span><h3>Motorbike</h3><p>Complete motorbike history.</p><button>Get Report</button></div>
+    <div class="vc rev d1"><span class="vc-icon">🚗</span><h3>Car</h3><p>Drive away with full peace of mind.</p><button>Get Report</button></div>
+    <div class="vc rev d2"><span class="vc-icon">🚚</span><h3>Truck</h3><p>Commercial & personal truck history.</p><button>Get Report</button></div>
+    <div class="vc rev d3"><span class="vc-icon">⛵</span><h3>Boat</h3><p>Know your vessel before you sail.</p><button>Get Report</button></div>
+    <div class="vc rev d4"><span class="vc-icon">🛥️</span><h3>Jet Ski</h3><p>Full watercraft history report.</p><button>Get Report</button></div>
+  </div>
+</section>
+
+<!-- PACKAGES -->
+<section id="packages">
+  <div class="s-tag">Pricing</div>
+  <div class="s-title">Simple, Transparent <span>Pricing</span></div>
+  <div class="pkg-grid">
+    <div class="pkg basic rev">
+      <div class="pkg-badge">Basic</div>
+      <div class="pkg-price"><sup>$</sup>50</div>
+      <div class="pkg-note">One-time · Instant delivery</div>
+      <div class="pkg-div"></div>
+      <ul class="pkg-feats">
+        <li><span class="feat-ico">✓</span> Ownership history</li>
+        <li><span class="feat-ico">✓</span> Accident records</li>
+        <li><span class="feat-ico">✓</span> Basic condition check</li>
+        <li><span class="feat-ico">✓</span> Write-off check</li>
+      </ul>
+      <button class="pkg-btn">Choose Basic</button>
+    </div>
+    <div class="pkg std rev d1">
+      <div class="pkg-badge">Standard</div>
+      <div class="pkg-price"><sup>$</sup>65</div>
+      <div class="pkg-note">One-time · Instant delivery</div>
+      <div class="pkg-div"></div>
+      <ul class="pkg-feats">
+        <li><span class="feat-ico">✓</span> All Basic features</li>
+        <li><span class="feat-ico">✓</span> Full service history</li>
+        <li><span class="feat-ico">✓</span> Odometer check</li>
+        <li><span class="feat-ico">✓</span> Finance check</li>
+        <li><span class="feat-ico">✓</span> Stolen vehicle check</li>
+      </ul>
+      <button class="pkg-btn">Choose Standard</button>
+    </div>
+    <div class="pkg prem rev d2">
+      <div class="pkg-badge">Premium ✦</div>
+      <div class="pkg-price"><sup>$</sup>80</div>
+      <div class="pkg-note">One-time · Priority delivery</div>
+      <div class="pkg-div"></div>
+      <ul class="pkg-feats">
+        <li><span class="feat-ico">✓</span> All Standard features</li>
+        <li><span class="feat-ico">✓</span> Full inspection report</li>
+        <li><span class="feat-ico">✓</span> Resale value analytics</li>
+        <li><span class="feat-ico">✓</span> Market price comparison</li>
+        <li><span class="feat-ico">✓</span> Buyer protection cert.</li>
+        <li><span class="feat-ico">✓</span> Expert consultation</li>
+      </ul>
+      <button class="pkg-btn">Choose Premium</button>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="s-tag">Customer Reviews</div>
+  <div class="s-title">What Our Clients <span>Say</span></div>
+  <div class="test-grid">
+    <div class="tc rev">
+      <div class="stars">★★★★★</div>
+      <p>The Premium report gave me complete peace of mind before buying my used SUV. It flagged a finance issue the dealer never mentioned — saved me thousands.</p>
+      <div class="tc-auth"><div class="tc-av">JD</div><div><div class="tc-name">John Doe</div><div class="tc-role">Verified Buyer · Sydney</div></div></div>
+    </div>
+    <div class="tc rev d1">
+      <div class="stars">★★★★★</div>
+      <p>Report was in my inbox in under 2 minutes. Professional layout, super easy to read.</p>
+      <div class="tc-auth"><div class="tc-av">JS</div><div><div class="tc-name">Jane Smith</div><div class="tc-role">Verified Buyer · Melbourne</div></div></div>
+    </div>
+    <div class="tc rev d2">
+      <div class="stars">★★★★★</div>
+      <p>Used AutoCheck Pro for my truck. The mileage discrepancy it found was a red flag I'd have missed completely.</p>
+      <div class="tc-auth"><div class="tc-av">ML</div><div><div class="tc-name">Michael Lee</div><div class="tc-role">Verified Buyer · Brisbane</div></div></div>
+    </div>
+    <div class="tc rev d3">
+      <div class="stars">★★★★☆</div>
+      <p>Clear, detailed, and the support team was super responsive. Highly recommend.</p>
+      <div class="tc-auth"><div class="tc-av">SC</div><div><div class="tc-name">Sarah Connor</div><div class="tc-role">Verified Buyer · Perth</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-wrap">
+    <div class="ab-imgs rev">
+      <div class="ab-main">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgNTAwIDYwMCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImczIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjYwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMTExODI3IiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMwYTBhMGEiIC8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93MyIgY3g9IjUwJSIgY3k9IjM1JSIgcj0iNDUlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6I2Y5NzMxNjtzdG9wLW9wYWNpdHk6MC4yIiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOnRyYW5zcGFyZW50IiAvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9InVybCgjZzMpIi8+CiAgPHJlY3Qgd2lkdGg9IjUwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9InVybCgjZ2xvdzMpIi8+CiAgPCEtLSBNZWNoYW5pYyBib2R5IC0tPgogIDxjaXJjbGUgY3g9IjI1MCIgY3k9IjEyMCIgcj0iNTUiIGZpbGw9IiMxZjI5MzciIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2Utb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iMjUwIiBjeT0iMTIwIiByPSI0MiIgZmlsbD0iIzJhMmEyYSIvPgogIDwhLS0gRmFjZSAtLT4KICA8Y2lyY2xlIGN4PSIyMzUiIGN5PSIxMTUiIHI9IjUiIGZpbGw9IiNmOTczMTYiIGZpbGwtb3BhY2l0eT0iMC43Ii8+CiAgPGNpcmNsZSBjeD0iMjY1IiBjeT0iMTE1IiByPSI1IiBmaWxsPSIjZjk3MzE2IiBmaWxsLW9wYWNpdHk9IjAuNyIvPgogIDxwYXRoIGQ9Ik0yMzAgMTM4IFEyNTAgMTUwIDI3MCAxMzgiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZS1vcGFjaXR5PSIwLjYiLz4KICA8IS0tIEhlbG1ldC9jYXAgLS0+CiAgPHBhdGggZD0iTTIwMCA5NSBRMjUwIDYwIDMwMCA5NSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjMiIGZpbGw9IiMxZjI5MzciIHN0cm9rZS1vcGFjaXR5PSIwLjgiLz4KICA8IS0tIEJvZHkgLyBvdmVyYWxscyAtLT4KICA8cGF0aCBkPSJNMTcwIDE3NSBRMjAwIDE2NSAyNTAgMTcwIFEzMDAgMTY1IDMzMCAxNzUgTDM1MCA0MjAgUTMwMCA0NDAgMjUwIDQzNSBRMjAwIDQ0MCAxNTAgNDIwIFoiIGZpbGw9IiMxZTJkM2QiIHN0cm9rZT0iIzM3NDE1MSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8IS0tIE9yYW5nZSBzdHJpcGVzIG9uIG92ZXJhbGxzIC0tPgogIDxwYXRoIGQ9Ik0xNzUgMjUwIEwzMjUgMjUwIiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLW9wYWNpdHk9IjAuNCIvPgogIDxwYXRoIGQ9Ik0xNzUgMzAwIEwzMjUgMzAwIiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLW9wYWNpdHk9IjAuMyIvPgogIDwhLS0gQXJtcyAtLT4KICA8cGF0aCBkPSJNMTcwIDE5MCBRMTMwIDI0MCAxMTAgMzAwIiBzdHJva2U9IiMxZTJkM2QiIHN0cm9rZS13aWR0aD0iMzUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgogIDxwYXRoIGQ9Ik0zMzAgMTkwIFEzODAgMjUwIDQwMCAyOTAiIHN0cm9rZT0iIzFlMmQzZCIgc3Ryb2tlLXdpZHRoPSIzNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+CiAgPCEtLSBXcmVuY2ggaW4gaGFuZCAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzODAsMjcwKSByb3RhdGUoMzUpIj4KICAgIDxyZWN0IHg9Ii04IiB5PSItNjAiIHdpZHRoPSIxNiIgaGVpZ2h0PSI4MCIgcng9IjQiIGZpbGw9IiM4ODgiIHN0cm9rZT0iI2FhYSIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgICA8ZWxsaXBzZSBjeD0iMCIgY3k9Ii02MCIgcng9IjE4IiByeT0iMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2FhYSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICA8ZWxsaXBzZSBjeD0iMCIgY3k9Ii02MCIgcng9IjEwIiByeT0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1vcGFjaXR5PSIwLjgiLz4KICAgIDxlbGxpcHNlIGN4PSIwIiBjeT0iMjAiIHJ4PSIxOCIgcnk9IjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiNhYWEiIHN0cm9rZS13aWR0aD0iMyIvPgogIDwvZz4KICA8IS0tIENoZXN0IGJhZGdlL2xvZ28gLS0+CiAgPHJlY3QgeD0iMjIwIiB5PSIyMTAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI0MCIgcng9IjYiIGZpbGw9IiNmOTczMTYiIGZpbGwtb3BhY2l0eT0iMC4xNSIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNSIvPgogIDx0ZXh0IHg9IjI1MCIgeT0iMjI4IiBmaWxsPSIjZjk3MzE2IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIiBvcGFjaXR5PSIwLjkiPkFVVE88L3RleHQ+CiAgPHRleHQgeD0iMjUwIiB5PSIyNDIiIGZpbGw9IiNmOTczMTYiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iOSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgb3BhY2l0eT0iMC43Ij5DSEVDSzwvdGV4dD4KICA8IS0tIExlZ3MgLS0+CiAgPHJlY3QgeD0iMjAwIiB5PSI0MTUiIHdpZHRoPSI0NSIgaGVpZ2h0PSIxNDAiIHJ4PSIxMCIgZmlsbD0iIzE1MjAzMCIvPgogIDxyZWN0IHg9IjI1NSIgeT0iNDE1IiB3aWR0aD0iNDUiIGhlaWdodD0iMTQwIiByeD0iMTAiIGZpbGw9IiMxNTIwMzAiLz4KICA8IS0tIEJvb3RzIC0tPgogIDxyZWN0IHg9IjE5MiIgeT0iNTM1IiB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHJ4PSI4IiBmaWxsPSIjMTExIi8+CiAgPHJlY3QgeD0iMjQ4IiB5PSI1MzUiIHdpZHRoPSI2MCIgaGVpZ2h0PSIzMCIgcng9IjgiIGZpbGw9IiMxMTEiLz4KICA8IS0tIEdyb3VuZCBzaGFkb3cgLS0+CiAgPGVsbGlwc2UgY3g9IjI1MCIgY3k9IjU3NSIgcng9IjEyMCIgcnk9IjEyIiBmaWxsPSIjZjk3MzE2IiBmaWxsLW9wYWNpdHk9IjAuMDgiLz4KICA8IS0tIEZsb2F0aW5nIHBhcnRpY2xlcyAtLT4KICA8Y2lyY2xlIGN4PSI4MCIgY3k9IjE1MCIgcj0iMyIgZmlsbD0iI2Y5NzMxNiIgZmlsbC1vcGFjaXR5PSIwLjQiLz4KICA8Y2lyY2xlIGN4PSI0MjAiIGN5PSIyMDAiIHI9IjIiIGZpbGw9IiNmOTczMTYiIGZpbGwtb3BhY2l0eT0iMC4zIi8+CiAgPGNpcmNsZSBjeD0iNjAiIGN5PSIzNTAiIHI9IjQiIGZpbGw9IiNmOTczMTYiIGZpbGwtb3BhY2l0eT0iMC4yIi8+CiAgPGNpcmNsZSBjeD0iNDQwIiBjeT0iNDAwIiByPSIzIiBmaWxsPSIjZjk3MzE2IiBmaWxsLW9wYWNpdHk9IjAuMyIvPgo8L3N2Zz4=" alt="Mechanic Illustration" style="object-fit:fill;">
+      </div>
+      <div class="ab-a">
+        <img src="https://images.pexels.com/photos/32152037/pexels-photo-32152037.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Mechanic under car">
+      </div>
+      <div class="ab-b">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNjAwIDQwMCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImcxIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzFhMGEwMDtzdG9wLW9wYWNpdHk6MSIgLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMGEwYTBhO3N0b3Atb3BhY2l0eToxIiAvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0ic3BvdGxpZ2h0IiBjeD0iNTAlIiBjeT0iNjAlIiByPSI1MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZjk3MzE2O3N0b3Atb3BhY2l0eTowLjI1IiAvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOnRyYW5zcGFyZW50O3N0b3Atb3BhY2l0eTowIiAvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjYwMCIgaGVpZ2h0PSI0MDAiIGZpbGw9InVybCgjZzEpIi8+CiAgPHJlY3Qgd2lkdGg9IjYwMCIgaGVpZ2h0PSI0MDAiIGZpbGw9InVybCgjc3BvdGxpZ2h0KSIvPgogIDwhLS0gQ2FyIGJvZHkgc2lsaG91ZXR0ZSAtLT4KICA8ZWxsaXBzZSBjeD0iMzAwIiBjeT0iMTgwIiByeD0iMjIwIiByeT0iNDUiIGZpbGw9IiMxZjFmMWYiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1vcGFjaXR5PSIwLjQiLz4KICA8cmVjdCB4PSIxMDAiIHk9IjE1NSIgd2lkdGg9IjQwMCIgaGVpZ2h0PSI2MCIgcng9IjgiIGZpbGw9IiMyMjIiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMC4zIi8+CiAgPCEtLSBXaGVlbHMgLS0+CiAgPGNpcmNsZSBjeD0iMTcwIiBjeT0iMjE1IiByPSIzOCIgZmlsbD0iIzExMSIgc3Ryb2tlPSIjNDQ0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSIxNzAiIGN5PSIyMTUiIHI9IjIyIiBmaWxsPSIjMWExYTFhIiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2Utb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNDMwIiBjeT0iMjE1IiByPSIzOCIgZmlsbD0iIzExMSIgc3Ryb2tlPSIjNDQ0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSI0MzAiIGN5PSIyMTUiIHI9IjIyIiBmaWxsPSIjMWExYTFhIiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2Utb3BhY2l0eT0iMC41Ii8+CiAgPCEtLSBNZWNoYW5pYyBseWluZyBvbiBjcmVlcGVyIC0tPgogIDxlbGxpcHNlIGN4PSIzMDAiIGN5PSIyOTAiIHJ4PSI4MCIgcnk9IjEyIiBmaWxsPSIjMWExYTFhIiBzdHJva2U9IiMzMzMiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxjaXJjbGUgY3g9IjI0MCIgY3k9IjI4MiIgcj0iMTQiIGZpbGw9IiMyYTFhMGEiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1vcGFjaXR5PSIwLjYiLz4KICA8cmVjdCB4PSIyNDUiIHk9IjI3OCIgd2lkdGg9IjExMCIgaGVpZ2h0PSIxOCIgcng9IjkiIGZpbGw9IiMyYTFhMGEiLz4KICA8bGluZSB4MT0iMzU1IiB5MT0iMjgwIiB4Mj0iMzkwIiB5Mj0iMjY1IiBzdHJva2U9IiNmOTczMTYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2Utb3BhY2l0eT0iMC43Ii8+CiAgPGNpcmNsZSBjeD0iMzkyIiBjeT0iMjYzIiByPSI2IiBmaWxsPSIjZjk3MzE2IiBmaWxsLW9wYWNpdHk9IjAuOCIvPgogIDwhLS0gVG9vbHMgc2NhdHRlcmVkIC0tPgogIDxyZWN0IHg9IjQyMCIgeT0iMzAwIiB3aWR0aD0iNDAiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiM1NTUiIHRyYW5zZm9ybT0icm90YXRlKC0yMCA0NDAgMzAzKSIvPgogIDxjaXJjbGUgY3g9IjQ4MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0iIzQ0NCIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIwLjQiLz4KICA8IS0tIExpZ2h0IGJlYW0gZnJvbSBiZWxvdyBjYXIgLS0+CiAgPGVsbGlwc2UgY3g9IjMwMCIgY3k9IjI1NSIgcng9IjYwIiByeT0iOCIgZmlsbD0iI2Y5NzMxNiIgZmlsbC1vcGFjaXR5PSIwLjEyIi8+CiAgPCEtLSBHcmlkIGxpbmVzIGZvciB0ZWNoIGZlZWwgLS0+CiAgPGxpbmUgeDE9IjAiIHkxPSIzNTAiIHgyPSI2MDAiIHkyPSIzNTAiIHN0cm9rZT0iI2Y5NzMxNiIgc3Ryb2tlLXdpZHRoPSIwLjUiIHN0cm9rZS1vcGFjaXR5PSIwLjE1IiBzdHJva2UtZGFzaGFycmF5PSI0LDgiLz4KICA8bGluZSB4MT0iMCIgeTE9IjM4MCIgeDI9IjYwMCIgeTI9IjM4MCIgc3Ryb2tlPSIjZjk3MzE2IiBzdHJva2Utd2lkdGg9IjAuNSIgc3Ryb2tlLW9wYWNpdHk9IjAuMSIgc3Ryb2tlLWRhc2hhcnJheT0iNCw4Ii8+Cjwvc3ZnPg==" alt="Car silhouette" style="object-fit:fill;">
+      </div>
+    </div>
+    <div class="ab-text rev d1">
+      <div class="s-tag">Who We Are</div>
+      <div class="s-title">We Make Car Buying <span>Safe</span></div>
+      <p>At AutoCheck Pro, we believe every buyer deserves the full picture. We compile verified, accurate vehicle histories from trusted data sources so you can make confident, informed decisions.</p>
+      <p>Our team of automotive and data experts works around the clock to ensure accuracy, transparency and fast delivery — with 250,000+ reports generated and counting.</p>
+      <div class="ab-tags">
+        <span class="ab-tag">Instant Delivery</span>
+        <span class="ab-tag">Verified Data</span>
+        <span class="ab-tag">250K+ Reports</span>
+        <span class="ab-tag">Expert Team</span>
+        <span class="ab-tag">Buyer Protected</span>
+      </div>
+      <button class="btn-o">Learn More About Us</button>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="con-wrap">
+    <div class="con-info rev">
+      <div class="s-tag">Get In Touch</div>
+      <div class="s-title">Have <span>Questions?</span></div>
+      <h3>We're here to help</h3>
+      <p>Our team is available Mon–Fri 9am–6pm AEST. We typically respond within the hour.</p>
+      <div class="con-item"><div class="con-ico">📧</div><div><strong>Email Us</strong><span>support@autocheckpro.com</span></div></div>
+      <div class="con-item"><div class="con-ico">📞</div><div><strong>Call Us</strong><span>+61 2 9000 0000</span></div></div>
+      <div class="con-item"><div class="con-ico">🕐</div><div><strong>Hours</strong><span>Mon–Fri · 9:00am – 6:00pm AEST</span></div></div>
+    </div>
+    <div class="rev d1">
+      <form onsubmit="return false;">
+        <div class="f-row">
+          <div class="fg"><label>First Name</label><input type="text" placeholder="John"></div>
+          <div class="fg"><label>Last Name</label><input type="text" placeholder="Doe"></div>
+        </div>
+        <div class="fg"><label>Email Address</label><input type="email" placeholder="john@example.com"></div>
+        <div class="fg"><label>Service Enquiry</label>
+          <select><option>Basic Vehicle Check</option><option>Comprehensive Report</option><option>Premium Auto Report</option><option>General Enquiry</option></select>
+        </div>
+        <div class="fg"><label>Message</label><textarea placeholder="How can we help you?"></textarea></div>
+        <button type="submit" class="fsub">Send Message →</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fl">Auto<em>Check</em> Pro</div>
+  <div class="fc">© 2026 AutoCheck Pro. All rights reserved.</div>
+  <div class="flinks"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Sitemap</a></div>
+</footer>
+
+<script>
+// Cursor
+const cur=document.getElementById('cur'),cur2=document.getElementById('cur2');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function loop(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;cur2.style.left=rx+'px';cur2.style.top=ry+'px';requestAnimationFrame(loop);})();
+
+// Scroll progress
+const spb=document.getElementById('spb');
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>{
+  const p=window.scrollY/(document.body.scrollHeight-innerHeight)*100;
+  spb.style.width=p+'%';
+  nav.classList.toggle('scrolled',window.scrollY>60);
+});
+
+// Parallax hero
+window.addEventListener('scroll',()=>{
+  const b=document.getElementById('heroBg');
+  if(b)b.style.transform='translateY('+window.scrollY*.25+'px)';
+});
+
+// Reveal on scroll
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vis');obs.unobserve(e.target);}}),{threshold:.12});
+document.querySelectorAll('.rev').forEach(el=>obs.observe(el));
+
+// Smooth scroll
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth'});}));
+</script>
+</body>
+</html>
